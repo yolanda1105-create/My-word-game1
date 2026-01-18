@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>寶可夢 A-Z 冒險 - 巴士更新版</title>
+    <style>
+        :root { 
+            --pk-red: #ff0000; 
+            --pk-red-alpha: rgba(255, 0, 0, 0.6); 
+            --pk-red-dark: #cc0000;
+            --pk-blue: #3b4cca; 
+            --pk-yellow: #ffde00; 
+            --success-blue: #2a3dad; 
+            --error: #F44336; 
+        }
+        
+        body { font-family: 'Comic Sans MS', sans-serif; background-size: cover; background-position: center; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; overflow: hidden; transition: background-image 1s ease-in-out; }
+        #game-container { background: rgba(255, 255, 255, 0.85); padding: 20px; border-radius: 40px; border: 8px solid var(--pk-yellow); text-align: center; width: 340px; position: relative; box-shadow: 0 15px 35px rgba(0,0,0,0.4); backdrop-filter: blur(12px); }
+        
+        #region-section { position: relative; display: flex; flex-direction: column; align-items: center; margin-bottom: 10px; height: 110px; justify-content: flex-end; }
+        #region-pokemon-holder { width: 80px; height: 80px; object-fit: contain; margin-bottom: -10px; z-index: 2; animation: wave-idle 3s infinite ease-in-out; transition: all 0.5s ease; }
+        
+        .pokemon-jump { animation: pk-jump 0.5s ease-out !important; }
+        @keyframes wave-idle { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-8px) rotate(2deg); } }
+        @keyframes pk-jump { 0% { transform: translateY(0) scale(1); } 50% { transform: translateY(-30px) scale(1.1); } 100% { transform: translateY(0) scale(1); } }
+        
+        #region-signboard { background: #8D6E63; color: white; padding: 8px 30px; border-radius: 12px; border: 4px solid #5D4037; font-weight: bold; font-size: 18px; box-shadow: 0 4px 0 #3E2723; z-index: 1; min-width: 180px; }
+        .big-ball-overlay { position: absolute; width: 100px; height: 100px; top: 0; z-index: 1000; animation: ball-land 1s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        @keyframes ball-land { 0% { transform: scale(0) rotate(-720deg); opacity: 0; } 100% { transform: scale(1.2) rotate(0deg); opacity: 1; } }
+        .inhale { transform: scale(0) rotate(360deg) !important; opacity: 0 !important; }
+        
+        #timer-bg { width: 100%; height: 12px; background: rgba(0,0,0,0.1); border-radius: 10px; margin: 15px 0; border: 2px solid #555; overflow: hidden; }
+        #timer-bar { width: 100%; height: 100%; background: var(--pk-yellow); transition: width 0.15s linear; }
+        
+        #word-image-container { background: rgba(255, 0, 0, 0.1); border-radius: 25px; margin: 10px 0; border: 4px dashed var(--pk-red-alpha); height: 140px; display: flex; justify-content: center; align-items: center; cursor: pointer; }
+        #word-image { font-size: 80px; }
+        
+        #options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 5px; }
+        .btn { background: var(--pk-red-alpha); border: 2px solid var(--pk-red-dark); padding: 12px 5px; border-radius: 15px; font-size: 17px; font-weight: 800; box-shadow: 0 4px 0 var(--pk-red-dark); color: white; cursor: pointer; transition: 0.1s; text-shadow: 1px 1px 2px rgba(0,0,0,0.3); }
+        
+        .correct { background: var(--success-blue) !important; border-color: #1a2a80 !important; box-shadow: 0 4px 0 #0f1a5e !important; }
+        .wrong { background: var(--error) !important; border-color: #C62828 !important; box-shadow: 0 4px 0 #B71C1C !important; }
+        
+        #modal { display: flex; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: white; border-radius: 32px; z-index: 10000; flex-direction: column; justify-content: center; align-items: center; }
+        #reward-pokemon { width: 150px; height: 150px; object-fit: contain; animation: reward-appear 1s cubic-bezier(0.175, 0.885, 0.32, 1.275); margin-bottom: 10px; }
+        @keyframes reward-appear { 0% { transform: scale(0) rotate(-180deg); } 100% { transform: scale(1) rotate(0deg); } }
+        #start-screen { display: flex; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: white; border-radius: 32px; z-index: 10000; flex-direction: column; justify-content: center; align-items: center; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="start-screen">
+        <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png" width="120">
+        <h1 style="color: var(--pk-red-dark);">精靈語文冒險</h1>
+        <button id="start-btn" style="padding: 15px 40px; font-size: 22px; cursor: pointer; border-radius: 30px; background: var(--pk-red); color: white; border: 4px solid #333; font-weight: bold;">GO!</button>
+    </div>
+    <div class="status-bar">
+        <div style="display: flex; justify-content: space-between; font-weight: 900; margin-bottom: 5px;">
+            <span id="level-txt">Level 1</span>
+            <span id="score-txt">🌟 0</span>
+        </div>
+        <div id="region-section">
+            <img id="region-pokemon-holder" src="" alt="pkm">
+            <div id="region-signboard">載入中...</div>
+        </div>
+    </div>
+    <div id="timer-bg"><div id="timer-bar"></div></div>
+    <div id="word-image-container" onclick="speakCurrentWord()"><div id="word-image">❓</div></div>
+    <div id="options"></div>
+    <div id="modal" style="display: none;">
+        <img id="reward-pokemon" src="" alt="reward">
+        <h2 style="color: var(--pk-red-dark); margin: 0;">收服成功！</h2>
+        <p id="reward-text" style="font-weight: bold; color: #555;"></p>
+        <button id="next-btn" style="padding: 12px 30px; font-size: 18px; cursor: pointer; background: var(--pk-yellow); border-radius: 20px; font-weight: bold; border: 4px solid #8D6E63;">下一站</button>
+    </div>
+</div>
+
+<script>
+    let audioCtx;
+    const vocabulary = [
+        { word: 'Van', icon: '🚌' }, { word: 'Elf', icon: '🧝🏻‍♂️' }, { word: 'Bird', icon: '🐦‍⬛' },
+        { word: 'Fish', icon: '🐠' }, { word: 'Flower', icon: '🌺' }, { word: 'Tower', icon: '🗼' },
+        { word: 'Desk', icon: '🟫' }, { word: 'Game', icon: '🎮' }, { word: 'Igloo', icon: '🧊' },
+        { word: 'King', icon: '🤴🏻' }, { word: 'Zoo', icon: '🐾' }, { word: 'Nurse', icon: '🧑🏼‍⚕️' },
+        { word: 'Toy', icon: '🪅' }, { word: 'Ant', icon: '🐜' }, { word: 'Apple', icon: '🍎' },
+        { word: 'Banana', icon: '🍌' }, { word: 'Bear', icon: '🐻' }, { word: 'Cake', icon: '🍰' },
+        { word: 'Cat', icon: '🐱' }, { word: 'Dog', icon: '🐶' }, { word: 'Duck', icon: '🦆' },
+        { word: 'Egg', icon: '🥚' }, { word: 'Frog', icon: '🐸' }, { word: 'Girl', icon: '👧' },
+        { word: 'Hat', icon: '👒' }, { word: 'Ink', icon: '🔳' }, { word: 'Jam', icon: '🥫' },
+        { word: 'Key', icon: '🔑' }, { word: 'Lion', icon: '🦁' }, { word: 'Milk', icon: '🥛' },
+        { word: 'Monkey', icon: '🐒' }, { word: 'Octopus', icon: '🐙' }, { word: 'Pen', icon: '🖊️' },
+        { word: 'Sea', icon: '🌊' }, { word: 'Watch', icon: '⌚' }, { word: 'House', icon: '🏠' },
+        { word: 'Sled', icon: '🛷' }, { word: 'Bed', icon: '🛏️' }, { word: 'Mouse', icon: '🐭' },
+        { word: 'Chair', icon: '🪑' }, { word: 'Bat', icon: '🪃' }, { word: 'Box', icon: '📦' }
+    ];
+
+    const regions = [
+        { name: "關都地區", bg: "https://images.alphacoders.com/131/1315844.png", pokemon: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png" },
+        { name: "城都地區", bg: "https://images.alphacoders.com/132/1320076.png", pokemon: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/175.png" },
+        { name: "豐緣地區", bg: "https://images.alphacoders.com/112/1126657.jpg", pokemon: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/183.png" },
+        { name: "神奧地區", bg: "https://images.alphacoders.com/132/1320077.png", pokemon: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/393.png" }
+    ];
+
+    let level = 1, questionCount = 0, score = 0, timerId = null, currentQuestion = {};
+    let masterPool = []; 
+
+    function refillMasterPool() {
+        masterPool = [...vocabulary].sort(() => Math.random() - 0.5);
+    }
+
+    function initAudio() { if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+    
+    function playSound(f, t, d, v=0.2) {
+        if(!audioCtx) return;
+        const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+        o.type = t; o.frequency.setValueAtTime(f, audioCtx.currentTime);
+        g.gain.setValueAtTime(v, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + d);
+        o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + d);
+    }
+
+    function speakCurrentWord() {
+        if(!currentQuestion.word) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(currentQuestion.word);
+        u.lang = 'en-US'; u.rate = 0.8;
+        window.speechSynthesis.speak(u);
+    }
+
+    function updateRegion() {
+        const r = regions[(level - 1) % regions.length];
+        document.body.style.backgroundImage = `url('${r.bg}')`;
+        document.getElementById('region-signboard').innerText = r.name;
+        const pkHolder = document.getElementById('region-pokemon-holder');
+        pkHolder.src = r.pokemon;
+        pkHolder.style.display = 'block';
+        pkHolder.classList.remove('inhale');
+    }
+
+    function triggerJump() {
+        const pk = document.getElementById('region-pokemon-holder');
+        pk.classList.remove('pokemon-jump');
+        void pk.offsetWidth;
+        pk.classList.add('pokemon-jump');
+    }
+
+    function generateQuestion() {
+        questionCount++;
+        document.getElementById('level-txt').innerText = `Level ${level} - ${questionCount}/5`;
+        
+        if (masterPool.length === 0) refillMasterPool();
+        currentQuestion = masterPool.pop(); 
+        
+        document.getElementById('word-image').innerText = currentQuestion.icon;
+        
+        let opts = [currentQuestion.word];
+        while(opts.length < 4) {
+            let r = vocabulary[Math.floor(Math.random() * vocabulary.length)].word;
+            if(!opts.includes(r)) opts.push(r);
+        }
+        opts.sort(() => Math.random() - 0.5);
+
+        const optDiv = document.getElementById('options');
+        optDiv.innerHTML = '';
+        opts.forEach(o => {
+            const b = document.createElement('button');
+            b.className = 'btn'; b.innerText = o;
+            b.onclick = () => {
+                if (o === currentQuestion.word) {
+                    playSound(600, 'square', 0.1); 
+                    triggerJump();
+                    clearInterval(timerId);
+                    b.classList.add('correct'); score += 10;
+                    document.getElementById('score-txt').innerText = `🌟 ${score}`;
+                    setTimeout(handleLogic, 800);
+                } else { playSound(150, 'square', 0.2); b.classList.add('wrong'); }
+            };
+            optDiv.appendChild(b);
+        });
+        
+        startTimer();
+        setTimeout(speakCurrentWord, 350);
+    }
+
+    function startTimer() {
+        clearInterval(timerId);
+        let width = 100;
+        timerId = setInterval(() => {
+            width -= 1.4;
+            document.getElementById('timer-bar').style.width = width + "%";
+            if (width <= 0) { clearInterval(timerId); handleLogic(); }
+        }, 150);
+    }
+
+    function handleLogic() {
+        if (questionCount >= 5) {
+            const section = document.getElementById('region-section');
+            const ball = document.createElement('img');
+            ball.src = "https://upload.wikimedia.org/wikipedia/commons/5/53/Pok%C3%A9_Ball_icon.svg";
+            ball.className = 'big-ball-overlay';
+            section.appendChild(ball);
+            setTimeout(() => { 
+                document.getElementById('region-pokemon-holder').classList.add('inhale');
+                playSound(800, 'sine', 0.5);
+            }, 800);
+            setTimeout(() => { 
+                [523, 659, 783, 1046, 1318].forEach((f, i) => setTimeout(()=>playSound(f, 'sine', 0.6, 0.3), i*100));
+                const r = regions[(level - 1) % regions.length];
+                document.getElementById('reward-pokemon').src = r.pokemon;
+                document.getElementById('reward-text').innerText = `收服了 ${r.name} 的小夥伴！`;
+                document.getElementById('modal').style.display = 'flex'; 
+                ball.remove();
+            }, 2500);
+        } else { generateQuestion(); }
+    }
+
+    document.getElementById('start-btn').onclick = () => { 
+        initAudio(); 
+        refillMasterPool(); 
+        document.getElementById('start-screen').style.display = 'none'; 
+        updateRegion(); 
+        generateQuestion(); 
+    };
+    document.getElementById('next-btn').onclick = () => { 
+        level++; 
+        questionCount = 0; 
+        document.getElementById('modal').style.display = 'none'; 
+        updateRegion(); 
+        generateQuestion(); 
+    };
+</script>
+</body>
+</html>
